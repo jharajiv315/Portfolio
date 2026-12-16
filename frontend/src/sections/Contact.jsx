@@ -1,18 +1,24 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
   ArrowRight,
   CheckCircle2,
   Mail,
   Loader2,
+  ShieldAlert,
+  X,
 } from "lucide-react";
 import axios from "axios";
 import { API_URL } from "../config";
-import { AppleSectionFrame } from "../components/ScrollReveal";
+import { APPLE_EASE, AppleSectionFrame } from "../components/ScrollReveal";
+import { detectAbusiveContent } from "../lib/moderation";
+
 export default function Contact({ user, copy = {}, preview = false }) {
   const [form, setForm] = useState({
     name: "",
     email: "",
+    phone: "",
     service: "Web Development",
     idea: "",
   });
@@ -20,14 +26,34 @@ export default function Contact({ user, copy = {}, preview = false }) {
     [sent, setSent] = useState(false),
     [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  const [humbleNotice, setHumbleNotice] = useState(null);
   const pending = useRef(false);
   const formRef = useRef(null);
   const receipt = useRef('');
-  const validate = values => ({
-    ...(values.name.trim().length < 3 ? {name: 'Enter at least 3 characters for your name.'} : {}),
-    ...(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()) ? {email: 'Enter a valid email address so I can reply.'} : {}),
-    ...(values.idea.trim().length < 5 ? {idea: 'Tell me a little more (at least 5 characters).'} : {}),
-  });
+
+  useEffect(() => {
+    if (!humbleNotice) return;
+    const timer = setTimeout(() => setHumbleNotice(null), 5200);
+    return () => clearTimeout(timer);
+  }, [humbleNotice]);
+
+  const validate = values => {
+    const errors = {};
+    if (values.name.trim().length < 3) {
+      errors.name = "Enter at least 3 characters for your name.";
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+      errors.email = "Enter a valid email address so I can reply.";
+    }
+    const phoneDigits = values.phone.replace(/\D/g, "");
+    if (values.phone.trim() && (phoneDigits.length < 7 || phoneDigits.length > 15)) {
+      errors.phone = "Enter a valid phone number or leave it blank.";
+    }
+    if (values.idea.trim().length < 5) {
+      errors.idea = "Tell me a little more (at least 5 characters).";
+    }
+    return errors;
+  };
   const change = (e) => {
     const next = {...form, [e.target.name]:e.target.value}; setForm(next);
     if (fieldErrors[e.target.name]) setFieldErrors(validate(next));
@@ -45,27 +71,48 @@ export default function Contact({ user, copy = {}, preview = false }) {
     if (Object.keys(invalid).length) {
       formRef.current?.elements.namedItem(Object.keys(invalid)[0])?.focus(); return;
     }
+
+    const moderation = detectAbusiveContent(`${form.name} ${form.idea}`);
+    if (moderation.flagged) {
+      setHumbleNotice({
+        title: "Be humble",
+        body: "Please keep the conversation respectful and avoid using abusive words.",
+      });
+      formRef.current?.elements.namedItem("idea")?.focus();
+      return;
+    }
+
     pending.current = true;
     setLoading(true);
     try {
+      const phoneLine = form.phone.trim() ? `\nClient Phone: ${form.phone.trim()}` : "";
       await axios.post(
         `${API_URL}/api/v1/message/send`,
         {
           senderName: form.name.trim(),
           email: form.email.trim(),
+          phone: form.phone.trim() || undefined,
           subject: `[${form.service}] Inquiry from ${form.name.trim()}`,
-          message: `Client Email: ${form.email.trim()}\nService Requested: ${form.service}\n\nProject Idea / Inquiry:\n${form.idea.trim()}`,
+          message: `Client Email: ${form.email.trim()}${phoneLine}\nService Requested: ${form.service}\n\nProject Idea / Inquiry:\n${form.idea.trim()}`,
         },
         { withCredentials: true, timeout: 45000 },
       );
       receipt.current = form.email.trim();
       setSent(true);
-      setForm({ name: "", email: "", service: "Web Development", idea: "" });
+      setForm({ name: "", email: "", phone: "", service: "Web Development", idea: "" });
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Your message couldn’t be sent. Please try again or email me directly.",
-      );
+      const serverMsg = err.response?.data?.message || "";
+      if (serverMsg.toLowerCase().includes("be humble") || serverMsg.toLowerCase().includes("abusive")) {
+        setHumbleNotice({
+          title: "Be humble",
+          body: "Please keep the conversation respectful and avoid using abusive words.",
+        });
+      } else {
+        setError(
+          serverMsg ||
+            "Your message couldn’t be sent. Please try again or email me directly.",
+        );
+      }
     } finally {
       pending.current = false;
       setLoading(false);
@@ -148,6 +195,22 @@ export default function Contact({ user, copy = {}, preview = false }) {
                   {fieldErrors.email && <p id="contact-email-error" className="contact-error" role="alert">{fieldErrors.email}</p>}
                 </div>
               </div>
+              <label htmlFor="contact-phone">
+                Phone number <span className="font-normal text-[#78716C]">(optional)</span>
+              </label>
+              <input
+                id="contact-phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                value={form.phone}
+                onChange={change}
+                aria-invalid={Boolean(fieldErrors.phone)}
+                aria-describedby={fieldErrors.phone ? 'contact-phone-error' : undefined}
+                maxLength={24}
+                placeholder="+91 98765 43210"
+              />
+              {fieldErrors.phone && <p id="contact-phone-error" className="contact-error" role="alert">{fieldErrors.phone}</p>}
               <label htmlFor="contact-service">What can I help with?</label>
               <select
                 id="contact-service"
@@ -207,6 +270,44 @@ export default function Contact({ user, copy = {}, preview = false }) {
           )}
         </div>
       </AppleSectionFrame>
+
+      {/* Smooth Apple-style frosted-glass moderation popup */}
+      <AnimatePresence>
+        {humbleNotice && (
+          <motion.div
+            key="humble-notice"
+            role="alert"
+            aria-live="assertive"
+            initial={{ opacity: 0, y: 20, scale: 0.95, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 12, scale: 0.97, filter: "blur(2px)" }}
+            transition={{ duration: 0.42, ease: APPLE_EASE }}
+            className="fixed bottom-6 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl border border-[#E8E1D5]/90 bg-[#FFFDF9]/90 px-5 py-4 shadow-[0_20px_50px_-12px_rgba(28,25,23,0.18)] backdrop-blur-xl"
+          >
+            <div className="flex items-start gap-3.5">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#B84A1C]/10 text-[#B84A1C]">
+                <ShieldAlert size={18} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold tracking-tight text-[#1C1917]">
+                  {humbleNotice.title}
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#57534E]">
+                  {humbleNotice.body}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHumbleNotice(null)}
+                aria-label="Dismiss notice"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#78716C] transition-colors hover:bg-[#EFE7D8] hover:text-[#1C1917]"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

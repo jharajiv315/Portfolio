@@ -4,6 +4,7 @@ import ErrorHandler from "../middlewares/error.js";
 import { Message } from "../models/messageSchema.js";
 import { User } from "../models/userSchema.js";
 import { sendEmail } from "../utils/sendEmail.js";
+import { detectAbusiveContent } from "../utils/moderation.js";
 
 // Helper: Extract email from text if not passed directly
 const extractEmail = (email, messageText) => {
@@ -43,6 +44,11 @@ export const sendMessage = catchAsyncErrors(async (req, res, next) => {
 
   if (message.trim().length < 5) {
     return next(new ErrorHandler("Message should be at least 5 characters", 400));
+  }
+
+  const moderationCheck = detectAbusiveContent(`${senderName} ${subject} ${message}`);
+  if (moderationCheck.flagged) {
+    return next(new ErrorHandler(moderationCheck.reason, 400));
   }
 
   const senderEmail = extractEmail(rawEmail, message);
