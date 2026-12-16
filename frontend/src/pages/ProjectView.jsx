@@ -1,5 +1,6 @@
 import { projectMetadata } from "../../lib/project-seo";
 import usePortfolioData from "../hooks/usePortfolioData";
+import { resolveBannerFallback } from "../components/ProjectDetailModal";
 import { API_URL } from "../config";
 import React, { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -128,12 +129,17 @@ export const ProjectView = () => {
             {/* Banner Image */}
             <div className="w-full aspect-[16/9] rounded-3xl overflow-hidden border border-[#E8E1D5] bg-white shadow-lg relative">
               <img
-                src={project.projectBanner?.url || "/placeholder.jpg"}
+                src={project.projectBanner?.url || resolveBannerFallback(project) || "/placeholder.jpg"}
                 alt={project.title}
                 className="w-full h-full object-cover object-top"
                 onError={(e) => {
-                  e.currentTarget.src =
-                    "https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=1000&auto=format&fit=crop";
+                  const localFallback = resolveBannerFallback(project);
+                  if (localFallback && e.currentTarget.dataset.fallbackApplied !== "1") {
+                    e.currentTarget.dataset.fallbackApplied = "1";
+                    e.currentTarget.src = localFallback;
+                  } else {
+                    e.currentTarget.style.display = "none";
+                  }
                 }}
               />
             </div>
