@@ -1,12 +1,11 @@
-import { useRef, useState } from "react";
+import { createRef, useMemo, useState } from "react";
 import {
   motion,
   useScroll,
   useTransform,
-  useMotionValueEvent,
   useReducedMotion,
 } from "framer-motion";
-import { ArrowUpRight, Github, ArrowRight, Maximize2 } from "lucide-react";
+import { ArrowUpRight, Github, ArrowRight } from "lucide-react";
 import ProjectDetailModal, {
   resolveBannerFallback,
 } from "../components/ProjectDetailModal";
@@ -16,17 +15,17 @@ function getShortBrief(description = "") {
   if (!clean) return "";
   const sentences = clean.split(/(?<=[.!?])\s+/);
   const first = sentences[0] || "";
-  if (first.length >= 135 || sentences.length === 1) {
-    return first.length > 185
-      ? `${first.slice(0, 182).replace(/\s+\S*$/, "")}…`
+  if (first.length >= 130 || sentences.length === 1) {
+    return first.length > 180
+      ? `${first.slice(0, 177).replace(/\s+\S*$/, "")}…`
       : first;
   }
   const two = `${first} ${sentences[1]}`;
-  if (two.length <= 195) return two;
+  if (two.length <= 190) return two;
   return first;
 }
 
-function DeckCardContent({ project, index, total, onInspect }) {
+function CardBody({ project, index, total, onInspect }) {
   const tech = (
     Array.isArray(project.technologies)
       ? project.technologies
@@ -51,7 +50,7 @@ function DeckCardContent({ project, index, total, onInspect }) {
 
   return (
     <>
-      {/* Left Column: Softly rounded square thumbnail + project title below it */}
+      {/* Left Column: Softly rounded square showcase frame + project title directly below */}
       <div className="stack-card-left">
         <button
           type="button"
@@ -60,31 +59,29 @@ function DeckCardContent({ project, index, total, onInspect }) {
           aria-label={`Inspect ${project.title} details`}
         >
           <div className="stack-thumb-frame">
-            {bannerSrc ? (
-              <img
-                src={bannerSrc}
-                alt={`${project.title} preview`}
-                loading={index === 0 ? "eager" : "lazy"}
-                decoding="async"
-                onError={(e) => {
-                  if (
-                    fallbackSrc &&
-                    e.currentTarget.dataset.fallbackApplied !== "1"
-                  ) {
-                    e.currentTarget.dataset.fallbackApplied = "1";
-                    e.currentTarget.src = fallbackSrc;
-                  } else {
-                    e.currentTarget.style.display = "none";
-                  }
-                }}
-              />
-            ) : (
-              <span className="stack-thumb-fallback">{project.title}</span>
-            )}
-            <span className="stack-thumb-pill" aria-hidden="true">
-              <Maximize2 size={13} />
-              Quick view
-            </span>
+            <div className="stack-thumb-screen">
+              {bannerSrc ? (
+                <img
+                  src={bannerSrc}
+                  alt={`${project.title} application preview`}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                  onError={(e) => {
+                    if (
+                      fallbackSrc &&
+                      e.currentTarget.dataset.fallbackApplied !== "1"
+                    ) {
+                      e.currentTarget.dataset.fallbackApplied = "1";
+                      e.currentTarget.src = fallbackSrc;
+                    } else {
+                      e.currentTarget.style.display = "none";
+                    }
+                  }}
+                />
+              ) : (
+                <span className="stack-thumb-fallback">{project.title}</span>
+              )}
+            </div>
           </div>
         </button>
 
@@ -95,12 +92,12 @@ function DeckCardContent({ project, index, total, onInspect }) {
             aria-label={`Open full details for ${project.title}`}
           >
             <span>{project.title}</span>
-            <ArrowUpRight size={22} className="stack-title-arrow" />
+            <ArrowUpRight size={20} className="stack-title-arrow" />
           </button>
         </h3>
       </div>
 
-      {/* Right Column: Concise brief + tech chips + actions */}
+      {/* Right Column: Short concise brief + stack tags + actions */}
       <div className="stack-card-right">
         <div className="stack-card-meta">
           <span className="stack-card-category">
@@ -167,53 +164,26 @@ function DeckCardContent({ project, index, total, onInspect }) {
   );
 }
 
-function PinnedDeckCard({ project, index, total, progress, onInspect }) {
+function CoveredStackCard({
+  project,
+  index,
+  total,
+  slotRef,
+  nextRef,
+  onInspect,
+}) {
+  const prefersReducedMotion = useReducedMotion();
   const isDarkCard = index % 2 === 1;
-  const isFirst = index === 0;
-  const isLast = index === total - 1;
-  const behindCount = total - 1 - index;
+  const targetScale = Math.max(0.9, 1 - (total - 1 - index) * 0.042);
 
-  const step = total > 1 ? 1 / (total - 1) : 1;
-  const arriveStart = isFirst ? 0 : (index - 1) * step + step * 0.06;
-  const arriveEnd = isFirst ? 0 : isLast ? 1 : index * step;
-  const fadeEnd = isFirst
-    ? 0
-    : Math.min(arriveEnd, arriveStart + (arriveEnd - arriveStart) * 0.22);
+  // Track the incoming NEXT card as it scrolls up to cover this card.
+  const { scrollYProgress } = useScroll({
+    target: nextRef,
+    offset: ["start 90%", "start 26%"],
+  });
 
-  // Slide incoming card smoothly up from below to stack over previous cards.
-  const enterYInput = isFirst
-    ? [0, 1]
-    : isLast
-      ? [0, arriveStart, 1]
-      : [0, arriveStart, arriveEnd, 1];
-  const enterYOutput = isFirst
-    ? ["0%", "0%"]
-    : isLast
-      ? ["112%", "112%", "0%"]
-      : ["112%", "112%", "0%", "0%"];
-
-  const enterOpacityInput = isFirst ? [0, 1] : [0, arriveStart, fadeEnd, 1];
-  const enterOpacityOutput = isFirst ? [1, 1] : [0, 0, 1, 1];
-
-  // Tuck already-landed cards slightly upward & scaled down so their top edges peek cleanly.
-  const tuckStart = isFirst ? 0 : arriveEnd;
-  const targetScale = isLast ? 1 : Math.max(0.86, 1 - behindCount * 0.042);
-  const targetTuckY = isLast ? 0 : -behindCount * 16;
-  const targetVeil = isLast ? 0 : Math.min(0.14, behindCount * 0.055);
-
-  const tuckInput = isFirst || isLast ? [0, 1] : [0, tuckStart, 1];
-  const tuckScaleOutput =
-    isFirst || isLast ? [1, targetScale] : [1, 1, targetScale];
-  const tuckYOutput =
-    isFirst || isLast ? [0, targetTuckY] : [0, 0, targetTuckY];
-  const veilOutput =
-    isFirst || isLast ? [0, targetVeil] : [0, 0, targetVeil];
-
-  const enterY = useTransform(progress, enterYInput, enterYOutput);
-  const enterOpacity = useTransform(progress, enterOpacityInput, enterOpacityOutput);
-  const scale = useTransform(progress, tuckInput, tuckScaleOutput);
-  const tuckY = useTransform(progress, tuckInput, tuckYOutput);
-  const veilOpacity = useTransform(progress, tuckInput, veilOutput);
+  const scale = useTransform(scrollYProgress, [0, 1], [1, targetScale]);
+  const veilOpacity = useTransform(scrollYProgress, [0, 1], [0, 0.12]);
 
   const handleCardClick = (e) => {
     if (e.target.closest("a, button")) return;
@@ -221,41 +191,76 @@ function PinnedDeckCard({ project, index, total, progress, onInspect }) {
   };
 
   return (
-    <motion.div
-      className="stack-deck-layer"
+    <div
+      ref={slotRef}
+      className="stack-card-slot"
       style={{
+        "--stack-index": index,
         zIndex: index + 1,
-        y: enterY,
-        opacity: enterOpacity,
-        willChange: "transform, opacity",
       }}
     >
       <motion.article
         onClick={handleCardClick}
         className={`stack-card ${isDarkCard ? "stack-card--dark" : "stack-card--light"}`}
         aria-label={`${index + 1} of ${total}: ${project.title}`}
-        style={{
-          y: tuckY,
-          scale,
-          transformOrigin: "top center",
-          willChange: "transform",
-        }}
+        style={
+          prefersReducedMotion
+            ? undefined
+            : {
+                scale,
+                transformOrigin: "top center",
+                willChange: "transform",
+              }
+        }
       >
-        {!isLast && (
+        {!prefersReducedMotion && (
           <motion.div
             aria-hidden="true"
             className="stack-card-veil"
             style={{ opacity: veilOpacity }}
           />
         )}
-        <DeckCardContent
+        <CardBody
           project={project}
           index={index}
           total={total}
           onInspect={onInspect}
         />
       </motion.article>
-    </motion.div>
+    </div>
+  );
+}
+
+function LastStackCard({ project, index, total, slotRef, onInspect }) {
+  const isDarkCard = index % 2 === 1;
+
+  const handleCardClick = (e) => {
+    if (e.target.closest("a, button")) return;
+    onInspect(index);
+  };
+
+  return (
+    <div
+      ref={slotRef}
+      className="stack-card-slot is-last"
+      style={{
+        "--stack-index": index,
+        zIndex: index + 1,
+      }}
+    >
+      <article
+        onClick={handleCardClick}
+        className={`stack-card ${isDarkCard ? "stack-card--dark" : "stack-card--light"}`}
+        aria-label={`${index + 1} of ${total}: ${project.title}`}
+      >
+        <CardBody
+          project={project}
+          index={index}
+          total={total}
+          onInspect={onInspect}
+        />
+      </article>
+    </div>
   );
 }
 
@@ -266,47 +271,14 @@ export default function Projects({
   copy = {},
   previewToken,
 }) {
-  const runwayRef = useRef(null);
-  const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(null);
-  const [visibleCardIndex, setVisibleCardIndex] = useState(0);
-
-  const { scrollYProgress } = useScroll({
-    target: runwayRef,
-    offset: ["start 10%", "end end"],
-  });
-
-  useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (projects.length <= 1) return;
-    const idx = Math.min(
-      projects.length - 1,
-      Math.max(0, Math.round(latest * (projects.length - 1)))
-    );
-    setVisibleCardIndex((prev) => (prev === idx ? prev : idx));
-  });
-
-  const scrollToCard = (targetIdx) => {
-    const el = runwayRef.current;
-    if (!el || projects.length <= 1) return;
-    const rect = el.getBoundingClientRect();
-    const docTop = window.scrollY + rect.top;
-    const startOffset = window.innerHeight * 0.1;
-    const startScroll = docTop - startOffset;
-    const endScroll = docTop + el.offsetHeight - window.innerHeight;
-    const ratio = targetIdx / (projects.length - 1);
-    const destination = startScroll + (endScroll - startScroll) * ratio;
-
-    if (window.__lenis) {
-      window.__lenis.scrollTo(destination, { duration: 0.95 });
-    } else {
-      window.scrollTo({ top: destination, behavior: "smooth" });
-    }
-  };
+  const slotRefs = useMemo(
+    () => projects.map(() => createRef()),
+    [projects]
+  );
 
   const activeProject =
     activeIndex !== null && projects[activeIndex] ? projects[activeIndex] : null;
-
-  const usePinnedDeck = !prefersReducedMotion && projects.length > 1;
 
   return (
     <section id="projects" className="studio-section project-section">
@@ -321,76 +293,38 @@ export default function Projects({
           <p>{copy.projectsIntro}</p>
         </div>
 
-        {loading && !projects.length ? (
-          <div className="project-skeleton" aria-label="Loading project">
-            <div />
-            <span />
-            <span />
-          </div>
-        ) : usePinnedDeck ? (
-          <div
-            ref={runwayRef}
-            className="project-pin-runway"
-            style={{ "--card-count": projects.length }}
-          >
-            <div className="project-pin-viewport">
-              <div className="project-pin-stage">
-                {projects.map((project, index) => (
-                  <PinnedDeckCard
-                    key={project._id || project.id || index}
-                    project={project}
-                    index={index}
-                    total={projects.length}
-                    progress={scrollYProgress}
-                    onInspect={setActiveIndex}
-                  />
-                ))}
-              </div>
-
-              <div
-                className="project-stack-rail"
-                aria-label="Project scroll progress"
-              >
-                {projects.map((project, idx) => (
-                  <button
-                    key={project._id || project.id || idx}
-                    type="button"
-                    onClick={() => scrollToCard(idx)}
-                    className={`stack-rail-pill${visibleCardIndex === idx ? " is-active" : ""}`}
-                    aria-label={`Jump to ${project.title}`}
-                    aria-current={visibleCardIndex === idx ? "step" : undefined}
-                  >
-                    <span>{String(idx + 1).padStart(2, "0")}</span>
-                    <em>{project.title}</em>
-                  </button>
-                ))}
-              </div>
+        <div className="project-stack-runway">
+          {loading && !projects.length ? (
+            <div className="project-skeleton" aria-label="Loading project">
+              <div />
+              <span />
+              <span />
             </div>
-          </div>
-        ) : (
-          <div className="project-static-list">
-            {projects.map((project, index) => {
-              const isDarkCard = index % 2 === 1;
-              return (
-                <article
+          ) : (
+            projects.map((project, index) =>
+              index < projects.length - 1 ? (
+                <CoveredStackCard
                   key={project._id || project.id || index}
-                  onClick={(e) => {
-                    if (!e.target.closest("a, button")) setActiveIndex(index);
-                  }}
-                  className={`stack-card ${isDarkCard ? "stack-card--dark" : "stack-card--light"}`}
-                  aria-label={`${index + 1} of ${projects.length}: ${project.title}`}
-                >
-                  <DeckCardContent
-                    project={project}
-                    index={index}
-                    total={projects.length}
-                    onInspect={setActiveIndex}
-                  />
-                </article>
-              );
-            })}
-          </div>
-        )}
+                  project={project}
+                  index={index}
+                  total={projects.length}
+                  slotRef={slotRefs[index]}
+                  nextRef={slotRefs[index + 1]}
+                  onInspect={setActiveIndex}
+                />
+              ) : (
+                <LastStackCard
+                  key={project._id || project.id || index}
+                  project={project}
+                  index={index}
+                  total={projects.length}
+                  slotRef={slotRefs[index]}
+                  onInspect={setActiveIndex}
+                />
+              )
+            )
+          )}
+        </div>
 
         {!loading && !projects.length && (
           <p className="studio-empty">
