@@ -11,22 +11,13 @@ import Projects from "../sections/project";
 import Experience from "../sections/Experience";
 import Contact from "../sections/Contact";
 import Footer from "../sections/Footer";
+let introPlayedInMemory = false;
+
 export default function Home() {
-  const [introDone, setIntroDone] = useState(() => {
-    if (typeof window === "undefined") return true;
-    try {
-      return sessionStorage.getItem("portfolio_intro_v3") === "true";
-    } catch {
-      return false;
-    }
-  });
+  const [introDone, setIntroDone] = useState(() => introPlayedInMemory);
   const handleIntroComplete = () => {
+    introPlayedInMemory = true;
     setIntroDone(true);
-    try {
-      sessionStorage.setItem("portfolio_intro_v3", "true");
-    } catch {
-      // Ignore storage restrictions
-    }
   };
   const {
     user,
