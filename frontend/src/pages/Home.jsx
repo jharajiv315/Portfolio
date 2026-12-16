@@ -15,7 +15,7 @@ export default function Home() {
   const [introDone, setIntroDone] = useState(() => {
     if (typeof window === "undefined") return true;
     try {
-      return sessionStorage.getItem("portfolio_intro_v2") === "true";
+      return sessionStorage.getItem("portfolio_intro_v3") === "true";
     } catch {
       return false;
     }
@@ -23,7 +23,7 @@ export default function Home() {
   const handleIntroComplete = () => {
     setIntroDone(true);
     try {
-      sessionStorage.setItem("portfolio_intro_v2", "true");
+      sessionStorage.setItem("portfolio_intro_v3", "true");
     } catch {
       // Ignore storage restrictions
     }
