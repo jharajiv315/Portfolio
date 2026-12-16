@@ -30,7 +30,8 @@ const AddProject = () => {
   const [deployed, setDeployed] = useState("");
 
   const handleSvg = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
+    if (!file) return;
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = () => {
@@ -43,15 +44,19 @@ const AddProject = () => {
   const dispatch = useDispatch();
   const handleAddNewProject = (e) => {
     e.preventDefault();
+    if (!title.trim()) {
+      toast.error("Please provide a project title.");
+      return;
+    }
     const formData = new FormData();
-    formData.append("title", title);
+    formData.append("title", title.trim());
     formData.append("description", description);
     formData.append("gitRepoLink", gitRepoLink);
     formData.append("projectLink", projectLink);
     formData.append("technologies", technologies);
     formData.append("stack", stack);
     formData.append("deployed", deployed);
-    formData.append("projectBanner", projectBanner);
+    if (projectBanner) formData.append("projectBanner", projectBanner);
     dispatch(addNewProject(formData));
   };
   useEffect(() => {
@@ -61,17 +66,26 @@ const AddProject = () => {
     }
     if (message) {
       toast.success(message);
+      setTitle("");
+      setDescription("");
+      setProjectBanner("");
+      setProjectBannerPreview("");
+      setGitRepoLink("");
+      setProjectLink("");
+      setTechnologies("");
+      setStack("");
+      setDeployed("");
       dispatch(resetProjectSlice());
       dispatch(getAllProjects());
     }
-  }, [dispatch, error, loading, message]);
+  }, [dispatch, error, message]);
 
   return (
     <>
-      <div className="flex mt-7 justify-center items-center min-h-[100vh] sm:gap-4 sm:py-4 sm:pl-14">
+      <div className="mx-auto w-full max-w-3xl px-5 py-8 sm:py-10">
         <form
           onSubmit={handleAddNewProject}
-          className="w-[100%] px-5 md:w-[1000px]"
+          className="apple-card p-6 sm:p-8"
         >
           <div className="space-y-12">
             <div className="border-b border-border pb-8">
@@ -272,16 +286,16 @@ const AddProject = () => {
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-end gap-x-6">
+          <div className="mt-8 flex items-center justify-end border-t border-border/70 pt-6">
             {loading ? (
               <SpecialLoadingButton
-                content={"ADDING NEW PROJECT"}
-                width={"w-56"}
+                content={"Adding New Project"}
+                width={"w-full sm:w-56"}
               />
             ) : (
               <button
                 type="submit"
-                className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary w-56"
+                className="w-full sm:w-auto rounded-xl bg-primary px-8 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-all active:scale-[0.985]"
               >
                 Add Project
               </button>

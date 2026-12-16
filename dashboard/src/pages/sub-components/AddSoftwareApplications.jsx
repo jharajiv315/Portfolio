@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-toastify";
+import { UploadCloud, X } from "lucide-react";
 import SpecialLoadingButton from "./SpecialLoadingButton";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -12,11 +13,12 @@ import {
 
 const AddSoftwareApplications = () => {
   const [name, setName] = useState("");
-  const [svg, setSvg] = useState("");
+  const [svg, setSvg] = useState(null);
   const [svgPreview, setSvgPreview] = useState("");
 
   const handleSvg = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
+    if (!file) return;
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = () => {
@@ -25,15 +27,24 @@ const AddSoftwareApplications = () => {
     };
   };
 
+  const clearFile = () => {
+    setSvg(null);
+    setSvgPreview("");
+  };
+
   const { loading, error, message } = useSelector(
     (state) => state.softwareApplications
   );
 
   const dispatch = useDispatch();
-  const handleAddSoftwareApp = async (e) => {
+  const handleAddSoftwareApp = (e) => {
     e.preventDefault();
+    if (!name.trim() || !svg) {
+      toast.error("Please provide an application name and icon.");
+      return;
+    }
     const formData = new FormData();
-    formData.append("name", name);
+    formData.append("name", name.trim());
     formData.append("svg", svg);
     dispatch(addNewSoftwareApplication(formData));
   };
@@ -48,120 +59,107 @@ const AddSoftwareApplications = () => {
       dispatch(resetSoftwareApplicationSlice());
       dispatch(getAllSoftwareApplications());
       setName("");
-      setSvg("");
+      setSvg(null);
       setSvgPreview("");
     }
-  }, [dispatch, loading, error, message]);
+  }, [dispatch, error, message]);
 
   return (
-    <>
-      <div className="flex justify-center items-center min-h-[100vh] sm:gap-4 sm:py-4 sm:pl-14">
-        <form
-          onSubmit={handleAddSoftwareApp}
-          className="w-[100%] px-5 md:w-[650px]"
-        >
-          <div className="space-y-12">
-            <div className="border-b border-border pb-8">
-              <div className="text-center">
-                <span className="text-[11px] uppercase tracking-wider text-primary font-semibold block mb-1">
-                  Tools & Developer Software
-                </span>
-                <h2 className="font-serif font-bold text-2xl sm:text-3xl text-foreground tracking-tight">
-                  Add Software Application
-                </h2>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Add software tools, development environments, and applications you utilize
-                </p>
-              </div>
-              <div className="mt-8 flex flex-col gap-5">
-                <div className="w-full sm:col-span-4">
-                  <label className="block text-xs uppercase tracking-wider font-semibold text-muted-foreground mb-1.5">
-                    Application Name
-                  </label>
-                  <div className="mt-2">
-                    <div className="flex rounded-md shadow-sm ring-1 ring-inset ring-gray-300 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary">
-                      <input
-                        type="text"
-                        className="block flex-1 border-0 bg-transparent py-1.5 pl-1 text-gray-900 placeholder:text-gray-400 focus:ring-0 sm:text-sm sm:leading-6"
-                        placeholder="Android Studio"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
+    <div className="mx-auto w-full max-w-2xl px-5 py-8 sm:py-10">
+      <form onSubmit={handleAddSoftwareApp} className="apple-card p-6 sm:p-8">
+        <div className="border-b border-border/70 pb-6">
+          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+            Tools &amp; Developer Software
+          </span>
+          <h2 className="mt-1 font-semibold tracking-tight text-foreground">
+            Add Software Application
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Add software tools, development environments, and applications in your daily workflow.
+          </p>
+        </div>
 
-                <div className="w-full col-span-full">
-                  <label
-                    htmlFor="cover-photo"
-                    className="block text-sm font-medium leading-6 text-gray-900"
+        <div className="mt-6 space-y-5">
+          <div>
+            <label
+              htmlFor="app-name"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+            >
+              Application Name
+            </label>
+            <input
+              id="app-name"
+              type="text"
+              className="apple-input"
+              placeholder="Visual Studio Code"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Application Icon (SVG / PNG)
+            </label>
+            <div className="apple-dropzone relative flex flex-col items-center justify-center px-6 py-8 text-center">
+              {svgPreview ? (
+                <div className="relative flex flex-col items-center gap-3">
+                  <img
+                    className="h-16 w-16 rounded-xl border border-border bg-white p-2 object-contain shadow-xs"
+                    alt="Application Icon Preview"
+                    src={svgPreview}
+                  />
+                  <button
+                    type="button"
+                    onClick={clearFile}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground hover:text-destructive transition-colors"
                   >
-                    Skill Svg
-                  </label>
-                  <div className="mt-2 flex justify-center rounded-lg border border-dashed border-gray-900/25 px-6 py-10">
-                    <div className="text-center">
-                      {svgPreview ? (
-                        <img
-                          className="mx-auto h-12 w-12 text-gray-300 object-contain"
-                          alt="Software Application Svg Preview"
-                          src={svgPreview ? `${svgPreview}` : "/docHolder.jpg"}
-                        />
-                      ) : (
-                        <svg
-                          className="mx-auto h-12 w-12 text-gray-300"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M1.5 6a2.25 2.25 0 012.25-2.25h16.5A2.25 2.25 0 0122.5 6v12a2.25 2.25 0 01-2.25 2.25H3.75A2.25 2.25 0 011.5 18V6zM3 16.06V18c0 .414.336.75.75.75h16.5A.75.75 0 0021 18v-1.94l-2.69-2.689a1.5 1.5 0 00-2.12 0l-.88.879.97.97a.75.75 0 11-1.06 1.06l-5.16-5.159a1.5 1.5 0 00-2.12 0L3 16.061zm10.125-7.81a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      )}
-
-                      <div className="mt-4 flex text-sm leading-6 text-gray-600">
-                        <label
-                          htmlFor="file-upload"
-                          className="relative cursor-pointer rounded-md bg-white font-semibold text-primary focus-within:outline-none focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 hover:text-primary/80"
-                        >
-                          <span>Upload a file</span>
-                          <input
-                            id="file-upload"
-                            name="file-upload"
-                            type="file"
-                            className="sr-only"
-                            onChange={handleSvg}
-                          />
-                        </label>
-                        <p className="pl-1">or drag and drop</p>
-                      </div>
-                      <p className="text-xs leading-5 text-gray-600">
-                        PNG, JPG, GIF up to 10MB
-                      </p>
-                    </div>
-                  </div>
+                    <X className="h-3.5 w-3.5" />
+                    Remove
+                  </button>
                 </div>
-              </div>
+              ) : (
+                <>
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/80 text-primary">
+                    <UploadCloud className="h-5 w-5" />
+                  </div>
+                  <div className="mt-3 flex items-center text-sm text-muted-foreground">
+                    <label
+                      htmlFor="app-file-upload"
+                      className="cursor-pointer font-semibold text-primary hover:underline underline-offset-4"
+                    >
+                      <span>Upload an icon</span>
+                      <input
+                        id="app-file-upload"
+                        name="app-file-upload"
+                        type="file"
+                        accept="image/*,.svg"
+                        className="sr-only"
+                        onChange={handleSvg}
+                      />
+                    </label>
+                    <span className="pl-1">or drag and drop</span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground/80">
+                    SVG, PNG, JPG up to 10MB
+                  </p>
+                </>
+              )}
             </div>
           </div>
+        </div>
 
-          <div className="mt-6 flex items-center justify-end gap-x-6">
-            {!loading ? (
-              <Button
-                type="submit"
-                className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary w-full"
-              >
-                Add Software Application
-              </Button>
-            ) : (
-              <SpecialLoadingButton content="Adding Application" />
-            )}
-          </div>
-        </form>
-      </div>
-    </>
+        <div className="mt-8 flex items-center justify-end border-t border-border/70 pt-6">
+          {!loading ? (
+            <Button type="submit" className="w-full sm:w-auto px-8 rounded-xl">
+              Add Tool
+            </Button>
+          ) : (
+            <SpecialLoadingButton content="Adding Application" />
+          )}
+        </div>
+      </form>
+    </div>
   );
 };
 
