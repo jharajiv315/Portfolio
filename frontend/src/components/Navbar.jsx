@@ -76,27 +76,30 @@ export default function Navbar({ user, sections = {} }) {
           {user?.fullName || "Rajiv Jha"}
         </a>
         <div className="studio-desktop-links">
-          {visibleLinks.map(([id, label]) => (
-            <a
-              href={`#${id}`}
-              key={id}
-              aria-current={active === id ? "location" : undefined}
-            >
-              {active === id && (
-                <motion.span
-                  className="nav-active-pill"
-                  layoutId="navbar-active-section"
-                  aria-hidden="true"
-                  transition={
-                    reducedMotion
-                      ? { duration: 0 }
-                      : { type: "spring", stiffness: 420, damping: 38 }
-                  }
-                />
-              )}
-              <span className="nav-link-label">{label}</span>
-            </a>
-          ))}
+          {visibleLinks.map(([id, label]) => {
+            const isActive = active === id;
+            return (
+              <a
+                href={`#${id}`}
+                key={id}
+                aria-current={isActive ? "location" : undefined}
+              >
+                <span className="nav-link-label">{label}</span>
+                {isActive && (
+                  <motion.span
+                    className="nav-active-lens"
+                    layoutId="navbar-active-lens"
+                    aria-hidden="true"
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 380, damping: 34, mass: 0.7 }
+                    }
+                  />
+                )}
+              </a>
+            );
+          })}
         </div>
         {sections.contact !== false && (
           <a className="studio-nav-contact" href="#contact">
