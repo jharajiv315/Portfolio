@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import usePortfolioData from "../hooks/usePortfolioData";
 import { useSmoothScroll } from "../components/SmoothScrollProvider";
+import IntroAnimation from "../components/IntroAnimation";
 import Navbar from "../components/Navbar";
 import Hero from "../sections/home";
 import About from "../sections/About";
@@ -11,6 +12,22 @@ import Experience from "../sections/Experience";
 import Contact from "../sections/Contact";
 import Footer from "../sections/Footer";
 export default function Home() {
+  const [introDone, setIntroDone] = useState(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      return sessionStorage.getItem("portfolio_intro_v2") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const handleIntroComplete = () => {
+    setIntroDone(true);
+    try {
+      sessionStorage.setItem("portfolio_intro_v2", "true");
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
   const {
     user,
     skills,
@@ -62,6 +79,9 @@ export default function Home() {
     );
   return (
     <MotionConfig reducedMotion="user">
+      {!introDone && !isPreview && (
+        <IntroAnimation onFinish={handleIntroComplete} />
+      )}
       <div
         className="portfolio-studio"
         onClickCapture={
