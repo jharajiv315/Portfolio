@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { MotionConfig } from "framer-motion";
 import usePortfolioData from "../hooks/usePortfolioData";
+import { useSmoothScroll } from "../components/SmoothScrollProvider";
 import Navbar from "../components/Navbar";
 import Hero from "../sections/home";
 import About from "../sections/About";
@@ -23,6 +24,7 @@ export default function Home() {
     isPreview,
     previewToken,
   } = usePortfolioData();
+  const { scrollTo } = useSmoothScroll();
   useEffect(() => {
     document.title = 'Rajiv Jha — Computer Science Student · Aspiring AIML Engineer';
     const description = document.head.querySelector('meta[name="description"]');
@@ -31,11 +33,11 @@ export default function Home() {
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
     canonical.href = 'https://portfolio-beta-ochre-90.vercel.app/';
-    if (window.location.hash) {
+    if (window.location.hash && !window.location.hash.startsWith('#preview=')) {
       const target = document.getElementById(window.location.hash.slice(1));
-      target?.scrollIntoView();
+      if (target) scrollTo(target, { offset: -64 });
     }
-  }, []);
+  }, [scrollTo]);
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
     const nodes = [...document.querySelectorAll('.studio-section-heading')];

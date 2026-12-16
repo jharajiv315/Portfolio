@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowUpRight, Github, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AppleSectionFrame } from "../components/ScrollReveal";
 
 export default function Projects({
   projects = [],
@@ -57,6 +58,7 @@ export default function Projects({
           </div>
           <p>{copy.projectsIntro}</p>
         </div>
+        <AppleSectionFrame>
         <div className="project-deck" role="region" aria-roledescription="carousel" aria-label="Selected projects"
           tabIndex={projects.length > 1 ? 0 : undefined}
           onKeyDown={event => {
@@ -184,6 +186,7 @@ export default function Projects({
               })}
         </div>
         </div>
+        </AppleSectionFrame>
         {projects.length > 1 && (
           <div className="project-deck-controls">
             <p className="deck-hint">Swipe to explore <span aria-hidden="true">↔</span></p>

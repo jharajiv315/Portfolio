@@ -1,3 +1,11 @@
+import { useRef } from "react";
+import {
+  motion,
+  useScroll,
+  useTransform,
+  useSpring,
+  useReducedMotion,
+} from "framer-motion";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -19,9 +27,42 @@ export default function Hero({
   const name = user?.fullName || "Rajiv Jha";
   const resume = user?.resume?.url;
   const linkedIn = user?.linkedinURL || user?.linkedInURL;
+  const heroRef = useRef(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.35,
+  });
+
+  const copyY = useTransform(smoothProgress, [0, 1], [0, -44]);
+  const copyOpacity = useTransform(smoothProgress, [0, 0.78, 1], [1, 0.55, 0.15]);
+  const copyScale = useTransform(smoothProgress, [0, 1], [1, 0.97]);
+
+  const visualY = useTransform(smoothProgress, [0, 1], [0, -72]);
+  const visualScale = useTransform(smoothProgress, [0, 1], [1, 1.025]);
+
   return (
-    <section id="home" className="studio-hero studio-container">
-      <div className="hero-copy">
+    <section ref={heroRef} id="home" className="studio-hero studio-container">
+      <motion.div
+        className="hero-copy"
+        style={
+          prefersReducedMotion
+            ? undefined
+            : {
+                y: copyY,
+                opacity: copyOpacity,
+                scale: copyScale,
+                willChange: "transform, opacity",
+              }
+        }
+      >
         <p className="studio-eyebrow">
           <span className="status-dot" />
           {copy.heroEyebrow}
@@ -113,8 +154,19 @@ export default function Hero({
             </a>
           )}
         </div>
-      </div>
-      <div className="hero-visual">
+      </motion.div>
+      <motion.div
+        className="hero-visual"
+        style={
+          prefersReducedMotion
+            ? undefined
+            : {
+                y: visualY,
+                scale: visualScale,
+                willChange: "transform",
+              }
+        }
+      >
         <div className="portrait-label">
           <span>{copy.portraitLabel}</span>
           <ArrowUpRight size={18} />
@@ -136,7 +188,7 @@ export default function Hero({
           </div>
           <span className="portrait-mark">RJ.</span>
         </div>
-      </div>
+      </motion.div>
       <div className="hero-bottom">
         <span>{copy.heroFooter}</span>
         {sections.projects !== false && (

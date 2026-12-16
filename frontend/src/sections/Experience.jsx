@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 import { Calendar } from "lucide-react";
 
 // =====================================================
@@ -71,7 +71,13 @@ export default function Experience({ timelines = [], copy = {} }) {
     offset: ["start 80%", "center center"],
   });
 
-  const scaleLine = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.35,
+  });
+
+  const scaleLine = useTransform(smoothProgress, [0, 1], [0, 1]);
 
   if (!timelines || timelines.length === 0) {
     return null;

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import { API_URL } from "../config";
+import { AppleSectionFrame } from "../components/ScrollReveal";
 export default function Contact({ user, copy = {}, preview = false }) {
   const [form, setForm] = useState({
     name: "",
@@ -72,7 +73,7 @@ export default function Contact({ user, copy = {}, preview = false }) {
   };
   return (
     <section id="contact" className="studio-section contact-section">
-      <div className="studio-container contact-layout">
+      <AppleSectionFrame className="studio-container contact-layout">
         <div>
           <p className="studio-eyebrow">05 / Start a conversation</p>
           <h2>
@@ -205,7 +206,7 @@ export default function Contact({ user, copy = {}, preview = false }) {
             </form>
           )}
         </div>
-      </div>
+      </AppleSectionFrame>
     </section>
   );
 }

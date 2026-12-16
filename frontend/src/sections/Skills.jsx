@@ -1,4 +1,5 @@
 import { Code2, PanelsTopLeft, BrainCircuit, Wrench } from "lucide-react";
+import { AppleSectionFrame, ScrollReveal } from "../components/ScrollReveal";
 const groups = [
   {
     name: "Languages",
@@ -62,6 +63,7 @@ export default function Skills({
           </div>
           <p>{copy.skillsIntro}</p>
         </div>
+        <AppleSectionFrame>
         <div className="skill-group-grid">
           {buckets
             .filter((g) => g.items.length)
@@ -77,8 +79,9 @@ export default function Skills({
               </div>
             ))}
         </div>
+        </AppleSectionFrame>
         {softwareApplications.length > 0 && (
-          <div className="daily-tools">
+          <ScrollReveal y={20} delay={0.08} className="daily-tools">
             <p>In my everyday workflow</p>
             <div>
               {softwareApplications.map((app) => (
@@ -90,7 +93,7 @@ export default function Skills({
                 </span>
               ))}
             </div>
-          </div>
+          </ScrollReveal>
         )}
       </div>
     </section>

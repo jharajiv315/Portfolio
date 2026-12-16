@@ -22,6 +22,13 @@ export const ProjectView = () => {
   } = usePortfolioData();
   const project = projects.find((p) => String(p.id || p._id) === id);
   useEffect(() => {
+    if (window.__lenis) {
+      window.__lenis.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+  }, [id]);
+  useEffect(() => {
     if (!project || isPreview) return;
     const previousTitle = document.title;
     const m = projectMetadata(project, user?.fullName);

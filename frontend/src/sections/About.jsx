@@ -1,4 +1,5 @@
 import { ArrowUpRight, Code2, BrainCircuit, Layers3 } from "lucide-react";
+import { ScrollReveal } from "../components/ScrollReveal";
 export default function About({ user, copy = {}, sections = {} }) {
   return (
     <section id="about" className="studio-section">
@@ -21,7 +22,7 @@ export default function About({ user, copy = {}, sections = {} }) {
             </a>
           )}
         </div>
-        <div className="about-story">
+        <ScrollReveal y={26} className="about-story">
           <p className="about-lead">
             {user?.aboutMe ||
               "Full-stack developer and computer science student."}
@@ -52,7 +53,7 @@ export default function About({ user, copy = {}, sections = {} }) {
               Read my résumé <ArrowUpRight size={17} />
             </a>
           )}
-        </div>
+        </ScrollReveal>
       </div>
     </section>
   );
