@@ -90,18 +90,21 @@
     overflow: hidden;
   }
   body {
-    @apply bg-[#FAF7F2] text-[#1C1917] font-poppins;
+    @apply bg-[#FAF7F2] text-[#1C1917] font-sans;
     overflow-x: hidden;
     background-color: #faf7f2;
     color: #1c1917;
+    font-size: 16px;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-family:
-      "Poppins",
+      "DM Sans",
       -apple-system,
       BlinkMacSystemFont,
-      "Segoe UI",
-      Roboto,
+      "SF Pro Text",
+      "Helvetica Neue",
+      Helvetica,
       sans-serif;
   }
   ::selection {
@@ -125,13 +128,13 @@
 }
 
 /* =========================================================
-     SEMANTIC TYPOGRAPHY SYSTEM (Reference Source: Poppins + Roboto)
+     SEMANTIC TYPOGRAPHY SYSTEM (DM Sans + Plus Jakarta Sans + SF Pro fallback)
      ========================================================= */
 :root {
   --font-body:
-    "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    "DM Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif;
   --font-heading:
-    "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, sans-serif;
   --duration-quick: 150ms;
   --duration-fast: 250ms;
   --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -432,11 +435,11 @@
   min-height: min(900px, 100svh);
 }
 .studio-hero h1 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  letter-spacing: -0.055em;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.04em;
   font-size: clamp(40px, 4.8vw, 66px);
-  line-height: 1.1;
+  line-height: 1.08;
   margin: 0 0 26px;
 }
 .hero-name {

@@ -18,11 +18,11 @@ module.exports = {
     },
     extend: {
       fontFamily: {
-        poppins: ["Poppins", "sans-serif"],
-        roboto: ["Roboto", "sans-serif"],
-        sans: ["Poppins", "sans-serif"],
-        display: ["Roboto", "sans-serif"],
-        heading: ["Roboto", "sans-serif"],
+        poppins: ['"DM Sans"', "-apple-system", "BlinkMacSystemFont", '"SF Pro Text"', '"Helvetica Neue"', "Helvetica", "sans-serif"],
+        roboto: ['"Plus Jakarta Sans"', "-apple-system", "BlinkMacSystemFont", '"SF Pro Display"', '"Helvetica Neue"', "Helvetica", "sans-serif"],
+        sans: ['"DM Sans"', "-apple-system", "BlinkMacSystemFont", '"SF Pro Text"', '"Helvetica Neue"', "Helvetica", "sans-serif"],
+        display: ['"Plus Jakarta Sans"', "-apple-system", "BlinkMacSystemFont", '"SF Pro Display"', '"Helvetica Neue"', "Helvetica", "sans-serif"],
+        heading: ['"Plus Jakarta Sans"', "-apple-system", "BlinkMacSystemFont", '"SF Pro Display"', '"Helvetica Neue"', "Helvetica", "sans-serif"],
       },
       colors: {
         brand: {
